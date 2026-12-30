@@ -1,38 +1,44 @@
 # AzuraCast Social Auto Poster
 
-Automatically creates and publishes DJ show promotions, Stories, and Reels to Facebook and Instagram using AzuraCast schedules and DJ profile images across all four 91.3 Ayclt FM stations.
+GitHub Actions automation for creating DJ show promotion previews from AzuraCast schedules across all four 91.3 Ayclt FM stations. The current stage generates downloadable PNG and MP4 previews; Facebook and Instagram publishing is not implemented or enabled yet.
 
 ## Stations
 
-- Main — `91.3_ayclt_fm`
-- HD2 — `91.3_ayclt_fm_hd2`
-- HD3 — `91.3_ayclt_fm_hd3`
-- HD4 — `91.3_ayclt_fm_hd4`
+- Main — 91.3_ayclt_fm
+- HD2 — 91.3_ayclt_fm_hd2
+- HD3 — 91.3_ayclt_fm_hd3
+- HD4 — 91.3_ayclt_fm_hd4
 
-Station identifiers are configurable in `config/stations.json`; verify the exact identifiers against your AzuraCast installation's API documentation before enabling publishing.
+Station identifiers are configurable in config/stations.json. Verify the exact IDs against the live AzuraCast API before relying on the workflow.
 
-## Planned publishing
+## Current workflow
 
-- Upcoming-show announcement (default: 24 hours before)
-- Reminder Story (default: 1 hour before)
-- Live-now Story (when the scheduled show starts)
-- Short vertical promotional Reel
+Every 15 minutes, GitHub Actions:
 
-Each station is processed independently. The scheduled streamer ID is used to request that streamer's own AzuraCast artwork from `/api/station/{station_id}/streamer/{streamer_id}/art`. If artwork is missing, the renderer must use that station's fallback artwork and log a warning; it must never silently substitute another DJ's photo.
+1. Checks the schedule endpoint for each enabled station.
+2. Finds streamer schedule entries starting within the next 30 minutes.
+3. Resolves the matching DJ profile from that station's streamer directory.
+4. Downloads artwork using that exact station ID and streamer ID.
+5. Generates a 1080 × 1920 branded PNG and a 12-second vertical MP4 preview.
+6. Uploads the previews as a GitHub Actions artifact for 14 days.
 
-## Safety-first setup
+If the schedule cannot be confidently linked to a streamer, or the streamer's own artwork cannot be retrieved, that promotion is skipped. The workflow never substitutes another DJ's photo.
 
-The first run is dry-run by default. No social content is published until platform credentials and account permissions have been configured and publishing has been deliberately enabled.
+## Station branding
 
-1. Follow [docs/SETUP.md](docs/SETUP.md).
-2. Verify station identifiers and artwork/logo URLs in `config/stations.json`.
-3. Run the workflow manually in dry-run mode and inspect generated previews.
-4. Enable publishing only after reviewing previews and validating each Meta destination.
+- Brand: 91.3 Ayclt FM
+- Slogan: La Marque TX #1 Hit Music Station
+- Main listening page: https://www.913aycltfm.com/
+- HD2: https://www.913aycltfm.com/913-Ayclt-FM-HD2
+- HD3: https://www.913aycltfm.com/913-Ayclt-FM-HD3
+- HD4: https://www.913aycltfm.com/913-Ayclt-FM-HD4
 
-## Platform requirements
+## Setup and validation
 
-Meta publishing APIs have account-type, permission, media-hosting, and endpoint requirements. Instagram Stories availability differs by API/login configuration and account type. Review [Meta's Instagram publishing documentation](https://developers.facebook.com/docs/instagram-platform/content-publishing/) and [AzuraCast API documentation](https://azuracast.com/docs/developers/apis/). Instagram publishing requires publicly accessible media URLs.
+See docs/SETUP.md. The AzuraCast API key is optional for endpoints that are public on your installation; if required, add AZURACAST_API_KEY as a GitHub Actions secret. Never commit API keys or Meta tokens.
 
-## Current implementation status
+## Publishing roadmap
 
-This repository currently contains the safe project foundation and schedule-connectivity checker. Schedule-response parsing, image/video rendering, deduplication, and each Meta publishing destination still need to be implemented and tested against the live AzuraCast and Meta configurations. The GitHub Actions workflow is dry-run by default.
+Meta publishing is a separate next stage. Facebook Page Reels, Facebook Stories, Instagram Reels, and Instagram Stories have different API requirements and permissions. Publishing will remain disabled until the destination-specific implementations are complete, tested, and explicitly configured. Instagram media hosting must be publicly reachable over HTTPS when Meta fetches it.
+
+The repository currently does not post to social accounts, does not deploy media to a public host, and does not promise automatic publication. GitHub Actions is the only planned automation engine; no separate server or Raspberry Pi is required.
