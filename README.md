@@ -17,8 +17,8 @@ Every 15 minutes, GitHub Actions:
 
 1. Checks the schedule endpoint for each enabled station.
 2. Finds streamer schedule entries starting within the next 30 minutes.
-3. Resolves the matching DJ profile from that station's streamer directory.
-4. Downloads artwork using that exact station ID and streamer ID.
+3. Reads the streamer ID, display name, and custom-art flag from AzuraCast's documented streamer schedule event.
+4. Downloads artwork using that exact station ID and streamer ID, and only when AzuraCast reports custom DJ artwork is present.
 5. Generates a 1080 × 1920 branded PNG and a 12-second vertical MP4 preview.
 6. Uploads the previews as a GitHub Actions artifact for 14 days.
 
