@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Preview only; do not publish"
-        required: true
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -37,7 +31,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+      - name: Run schedule parser tests
+        run: pytest -q
       - name: Check schedules and render promotion previews
         run: python -m app.main
       - name: Upload generated previews
