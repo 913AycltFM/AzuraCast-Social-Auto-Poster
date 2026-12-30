@@ -32,12 +32,6 @@ def safe_slug(value: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
     return slug[:64] or "dj-show"
 
-def streamer_name(streamers: list, streamer_id: str, fallback: str) -> str:
-    for streamer in streamers:
-        if isinstance(streamer, dict) and str(streamer.get("id", "")) == streamer_id:
-            return str(streamer.get("display_name") or streamer.get("streamer_username") or fallback).strip()
-    return fallback.strip()
-
 def fetch_streamer_art(base_url: str, station_id: str, streamer_id: str, destination: Path) -> bool:
     try:
         response = api_get(base_url, f"api/station/{station_id}/streamer/{streamer_id}/art", expect_json=False)
@@ -70,18 +64,16 @@ def main() -> int:
         try:
             payload = api_get(base_url, f"api/station/{station_id}/schedule")
             schedule = normalize_schedule(payload)
-            LOG.info("%s [%s]: received %d schedule entries.", name, station_id, len(payload))
-            try:
-                streamers = api_get(base_url, f"api/station/{station_id}/streamers")
-                if not isinstance(streamers, list):
-                    streamers = []
-            except requests.RequestException as exc:
-                LOG.warning("%s: streamer directory unavailable; using schedule names: %s", name, exc)
-                streamers = []
+            LOG.info("%s [%s]: received %d schedule entries (%d streamer events).",
+                     name, station_id, len(payload), len(schedule))
             for item in schedule:
                 if item["start"] < now - timedelta(minutes=2) or item["start"] > cutoff:
                     continue
-                dj_name = streamer_name(streamers, item["streamer_id"], item["title"])
+                if not item["has_custom_art"]:
+                    LOG.warning("%s: streamer %s has no custom DJ artwork; skipping rather than using generic art.",
+                                name, item["streamer_id"])
+                    continue
+                dj_name = item["title"]
                 if not dj_name:
                     LOG.warning("%s: streamer %s has no display name; skipping.", name, item["streamer_id"])
                     continue
