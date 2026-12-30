@@ -13,12 +13,11 @@ Create a dedicated AzuraCast API key and store it as the GitHub Actions secret A
 The workflow calls these API routes:
 
 - GET /api/station/{station_id}/schedule
-- GET /api/station/{station_id}/streamers
 - GET /api/station/{station_id}/streamer/{streamer_id}/art
 
 AzuraCast documents the streamer art route as the default artwork for a specific streamer/DJ. The app validates that the response is an image. If the route fails or returns invalid content, the show is skipped rather than using a different DJ's photo.
 
-Confirm all station IDs in config/stations.json against your installation-specific API documentation at https://radio.913aycltfm.com/api/. The current values are the intended four station slugs, but must be validated against the live installation.
+Confirm all station IDs in config/stations.json against your installation-specific API documentation at https://radio.913aycltfm.com/api/. The schedule endpoint returns streamer events with type=streamer, id (the streamer ID), title, start, end, and has_custom_art. The workflow uses that exact streamer ID for the artwork request. The current station values are the intended four station slugs, but must be validated against the live installation.
 
 ## Generated previews
 
