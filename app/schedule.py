@@ -1,4 +1,4 @@
-"""Normalize AzuraCast schedule payloads without guessing ambiguous fields."""
+"""Normalize AzuraCast's documented schedule event schema."""
 from __future__ import annotations
 from datetime import datetime, timezone
 from dateutil import parser as date_parser
@@ -29,12 +29,19 @@ def _first(mapping: dict, *keys: str):
 def normalize_entry(entry: object) -> dict | None:
     if not isinstance(entry, dict):
         return None
+    # AzuraCast schedule events use type="streamer"; for those events, id is
+    # the streamer ID (not a separate streamer_id property).
+    event_type = str(entry.get("type", "")).lower()
+    if event_type != "streamer":
+        return None
     streamer = entry.get("streamer")
     if not isinstance(streamer, dict):
         streamer = {}
     streamer_id = _first(entry, "streamer_id", "streamerId")
     if streamer_id is None:
         streamer_id = _first(streamer, "id", "streamer_id")
+    if streamer_id is None:
+        streamer_id = entry.get("id")
     if streamer_id is None:
         return None
     start = _timestamp(_first(entry, "start", "start_timestamp", "timestamp_start", "start_time"))
@@ -44,14 +51,15 @@ def normalize_entry(entry: object) -> dict | None:
     title = _first(entry, "title", "name", "display_name")
     if title is None:
         title = _first(streamer, "display_name", "name", "streamer_username", "username")
-    schedule_id = _first(entry, "id", "schedule_id")
-    if schedule_id is None:
-        schedule_id = f"{streamer_id}-{int(start.timestamp())}"
     return {
-        "schedule_id": str(schedule_id), "streamer_id": str(streamer_id),
-        "title": str(title or "").strip(), "start": start, "end": end,
+        "schedule_id": str(_first(entry, "schedule_id", "id")),
+        "streamer_id": str(streamer_id),
+        "title": str(title or "").strip(),
+        "start": start,
+        "end": end,
         "is_now": bool(entry.get("is_now", False)),
-        "raw_type": str(_first(entry, "type", "source") or ""),
+        "has_custom_art": bool(entry.get("has_custom_art", False)),
+        "raw_type": event_type,
     }
 
 def normalize_schedule(payload: object) -> list[dict]:
