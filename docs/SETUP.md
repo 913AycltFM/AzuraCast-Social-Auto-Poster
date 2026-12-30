@@ -1,53 +1,46 @@
 # Setup
 
+## Current implementation status
+
+The GitHub Actions workflow checks all four station schedules and creates preview assets for upcoming DJ shows when it can positively identify the scheduled streamer and retrieve that streamer's AzuraCast artwork. It does not publish to Facebook or Instagram yet. Social publishing remains intentionally disabled.
+
 ## AzuraCast
 
-Base URL: `https://radio.913aycltfm.com`.
+Base URL: https://radio.913aycltfm.com
 
-Create a dedicated AzuraCast API key with read access to the station schedule and streamer information. Store it as the GitHub Actions secret `AZURACAST_API_KEY`; never commit it.
+Create a dedicated AzuraCast API key and store it as the GitHub Actions secret AZURACAST_API_KEY if your installation requires authentication. Never commit the key.
 
-Check the installation-specific API documentation at `https://radio.913aycltfm.com/api/`. Confirm each station identifier and the schedule response fields. The expected schedule endpoint pattern is:
+The workflow calls these API routes:
 
-```
-GET /api/station/{station_id}/schedule
-```
+- GET /api/station/{station_id}/schedule
+- GET /api/station/{station_id}/streamers
+- GET /api/station/{station_id}/streamer/{streamer_id}/art
 
-Streamer art endpoint:
+AzuraCast documents the streamer art route as the default artwork for a specific streamer/DJ. The app validates that the response is an image. If the route fails or returns invalid content, the show is skipped rather than using a different DJ's photo.
 
-```
-GET /api/station/{station_id}/streamer/{streamer_id}/art
-```
+Confirm all station IDs in config/stations.json against your installation-specific API documentation at https://radio.913aycltfm.com/api/. The current values are the intended four station slugs, but must be validated against the live installation.
 
-AzuraCast supports Bearer-token API authentication for endpoints that require it.
+## Generated previews
 
-## Meta
+Every 15 minutes, GitHub Actions looks for streamer schedule entries starting within the next 30 minutes. It creates:
 
-Use a Meta app with access to the Facebook Page and Instagram professional account. Complete any required app review, business verification, and account authorization.
+- A 1080 × 1920 PNG promotion.
+- A 12-second vertical MP4 preview when FFmpeg is available.
 
-GitHub Actions secrets:
+Previews are uploaded as a GitHub Actions artifact named social-promotion-previews and retained for 14 days. They are not publicly hosted.
 
-- `META_ACCESS_TOKEN`
-- `FACEBOOK_PAGE_ID`
-- `INSTAGRAM_ACCOUNT_ID`
-- `META_GRAPH_API_VERSION`
+## Run a preview
 
-Validate Facebook Stories, Facebook Reels, Instagram Stories, and Instagram Reels separately. Their endpoints, permissions, and account requirements are not interchangeable. Instagram Stories publishing has account/API-specific restrictions.
+1. Open the repository on GitHub.
+2. Select Actions.
+3. Select AzuraCast Social Auto Poster.
+4. Select Run workflow.
+5. Open the completed run and download the social-promotion-previews artifact.
 
-## Media hosting
+The workflow runs on a 15-minute schedule as well. A missing artifact usually means no qualifying show was found, or the DJ artwork could not be retrieved.
 
-Instagram publishing requires media to be reachable through a public HTTPS URL while Meta fetches it. Configure `PUBLIC_MEDIA_BASE_URL` to a secure host for generated media. Do not expose credentials or private DJ information in media URLs.
+## Meta publishing (not implemented yet)
 
-## GitHub Actions
+Facebook and Instagram publishing is a separate implementation stage. Meta permissions and supported publishing endpoints differ by destination and media type. Facebook Page Reels use the Page video_reels edge; Page video publishing requires a Page access token and permissions such as pages_manage_posts, pages_read_engagement, and pages_show_list. Instagram publishing requires an eligible professional account and the applicable content-publishing permission. Stories support must be verified independently for the account and API configuration.
 
-In repository Settings → Secrets and variables → Actions, add the secrets above. Keep `PUBLISH_ENABLED` false and `DRY_RUN` true during initial validation.
-
-## First-run validation
-
-1. Confirm the four station identifiers in `config/stations.json`.
-2. Confirm schedule payloads include streamer IDs and accurate start/end timestamps.
-3. Confirm each streamer art URL returns the correct DJ image.
-4. Configure a station fallback image/logo for each service.
-5. Inspect generated previews before enabling any Meta publishing.
-6. Test each destination separately.
-
-All local schedule interpretation uses `America/Chicago`, unless the API provides explicit timezone/offset data. Ambiguous timestamps must not be guessed.
+Do not add Meta secrets or enable publishing until the destination-specific implementation is complete and tested. This stage performs no social publishing.
