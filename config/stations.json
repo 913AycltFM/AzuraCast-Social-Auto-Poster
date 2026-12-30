@@ -1,0 +1,10 @@
+{
+  "timezone": "America/Chicago",
+  "azuracast_base_url": "https://radio.913aycltfm.com",
+  "stations": [
+    {"key":"main","name":"91.3 Ayclt FM","station_id":"91.3_ayclt_fm","public_listening_url":"https://www.913aycltfm.com/","logo_url":"","enabled":true},
+    {"key":"hd2","name":"91.3 Ayclt FM HD2","station_id":"91.3_ayclt_fm_hd2","public_listening_url":"https://www.913aycltfm.com/913-Ayclt-FM-HD2","logo_url":"","enabled":true},
+    {"key":"hd3","name":"91.3 Ayclt FM HD3","station_id":"91.3_ayclt_fm_hd3","public_listening_url":"https://www.913aycltfm.com/913-Ayclt-FM-HD3","logo_url":"","enabled":true},
+    {"key":"hd4","name":"91.3 Ayclt FM HD4","station_id":"91.3_ayclt_fm_hd4","public_listening_url":"https://www.913aycltfm.com/913-Ayclt-FM-HD4","logo_url":"","enabled":true}
+  ]
+}
